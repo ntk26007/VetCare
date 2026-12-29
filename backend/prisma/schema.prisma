@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  email         String         @unique
+  passwordHash  String         @map("password_hash")
+  role          Role           @default(USER)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  owner         Owner?
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique @map("token_hash")
+  userId    Int      @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+// Entidad de negocio 1: Propietarios
+model Owner {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @unique @map("user_id")
+  fullName  String   @map("full_name")
+  phone     String
+  address   String
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  pets      Pet[]
+
+  @@map("owners")
+}
+
+// Entidad de negocio 2: Mascotas (1:N con Owner)
+model Pet {
+  id           Int           @id @default(autoincrement())
+  ownerId      Int           @map("owner_id")
+  name         String
+  species      String
+  breed        String
+  birthDate    DateTime?     @map("birth_date")
+  weightKg     Decimal       @map("weight_kg") @db.Decimal(5, 2)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  owner        Owner         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@map("pets")
+}
+
+// Entidad de negocio 3: Veterinarios
+model Veterinarian {
+  id            Int           @id @default(autoincrement())
+  fullName      String        @map("full_name")
+  licenseNumber String        @unique @map("license_number")
+  specialty     String
+  phone         String
+  active        Boolean       @default(true)
+  appointments  Appointment[]
+
+  @@map("veterinarians")
+}
+
+// Entidad de negocio 4: Citas (1:N con Pet y Veterinarian)
+model Appointment {
+  id              Int                    @id @default(autoincrement())
+  petId           Int                    @map("pet_id")
+  veterinarianId  Int                    @map("veterinarian_id")
+  appointmentDate DateTime               @map("appointment_date")
+  reason          String
+  status          AppointmentStatus      @default(SCHEDULED)
+  clinicalNotes   String?                @map("clinical_notes")
+  createdAt       DateTime               @default(now()) @map("created_at")
+  pet             Pet                    @relation(fields: [petId], references: [id], onDelete: Cascade)
+  veterinarian    Veterinarian           @relation(fields: [veterinarianId], references: [id], onDelete: Restrict)
+  treatments      AppointmentTreatment[]
+
+  @@map("appointments")
+}
+
+// Entidad de negocio 5: Catálogo de Tratamientos
+model Treatment {
+  id           Int                    @id @default(autoincrement())
+  name         String                 @unique
+  description  String
+  basePrice    Decimal                @map("base_price") @db.Decimal(8, 2)
+  durationMin  Int                    @map("duration_min")
+  appointments AppointmentTreatment[]
+
+  @@map("treatments")
+}
+
+// Entidad de negocio 6: Tabla intermedia M:N con atributos propios
+model AppointmentTreatment {
+  appointmentId Int         @map("appointment_id")
+  treatmentId   Int         @map("treatment_id")
+  quantity      Int         @default(1)
+  appliedPrice  Decimal     @map("applied_price") @db.Decimal(8, 2)
+  dosageNotes   String?     @map("dosage_notes")
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  treatment     Treatment   @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
+
+  @@id([appointmentId, treatmentId])
+  @@map("appointment_treatments")
+}
