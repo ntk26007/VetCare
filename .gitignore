@@ -1,0 +1,18 @@
+# Variables de entorno (NUNCA subir a Git)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Dependencias y builds
+node_modules/
+vendor/
+dist/
+build/
+coverage/
+
+# Logs y sistema
+*.log
+.DS_Store
+Thumbs.db
