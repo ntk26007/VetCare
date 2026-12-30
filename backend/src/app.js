@@ -4,6 +4,8 @@ const helmet = require('helmet');
 const { frontendUrl } = require('./config/env');
 const healthRoutes = require('./routes/health.routes');
 const authRoutes = require('./routes/auth.routes');
+const veterinarianRoutes = require('./routes/veterinarian.routes');
+const treatmentRoutes = require('./routes/treatment.routes');
 const notFound = require('./middlewares/notFound');
 const errorHandler = require('./middlewares/errorHandler');
 
@@ -20,6 +22,8 @@ app.use(express.json({ limit: '1mb' }));
 
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/veterinarians', veterinarianRoutes);
+app.use('/api/treatments', treatmentRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
